@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diseña tu Camiseta</title>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f8f0ff;
+      color: #4b0082;
+      margin: 20px;
+      text-align: center;
+    }
+
+    h2 {
+      color: #6a0dad;
+    }
+
+    .camiseta-container {
+      margin: 20px auto;
+      width: 200px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      border: 2px solid #d8b4fe;
+      background-color: #fff0ff;
+      border-radius: 8px;
+    }
+
+    .miniatura {
+      width: 60px;
+      height: auto;
+    }
+
+    button {
+      background-color: #d8b4fe;
+      border: none;
+      color: #4b0082;
+      padding: 10px 15px;
+      margin: 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #c084fc;
+    }
+
+    input[type="color"] {
+      margin: 10px;
+    }
+
+    table.dataTable {
+      width: 100% !important;
+      margin-top: 20px;
+      background-color: #ffffff;
+      border: 1px solid #d8b4fe;
+    }
+
+    table.dataTable thead {
+      background-color: #f3e8ff;
+      color: #4b0082;
+    }
+  </style>
+</head>
+<body>
+
+  <hr>
+
+  <table id="tabla-camisetas" class="display">
+    <thead>
+      <tr>
+        <th>Vista previa</th>
+        <th>Fecha</th>
+        <th>Creador</th> 
+        <th>Calificacion</th> 
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+
+  <script>
+
+
+    function generarMiniatura(c) {
+      return `
+        <svg class="miniatura" viewBox="1 2 26 14">
+          <path d="M 4 8 M 5 3 L 5 6 L 3 7 L 1 5" fill="${c.mangaIzqColor}" />
+          <path d="M 9 5 L 7 3 L 5 3 L 5 6 L 5 12 L 13 12 L 13 6 L 13 3 L 11 3" fill="${c.torsoColor}" />
+          <path d="M 13 6 L 13 3 L 17 5 L 15 7" fill="${c.mangaDerColor}" />
+          <path d="M 8 2 L 7 3 L 9 5 L 8 3" fill="${c.cuelloIzqColor}" />
+          <path d="M 10 2 L 11 3 L 9 5 L 10 3 M 1 4" fill="${c.cuelloDerColor}" />
+        </svg>
+      `;
+    }
+
+    async function cargarTabla() {
+      const resp = await fetch('/api/camisetas/ordenadoxcalificacion', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const camisetas = await resp.json();
+      const tabla = $('#tabla-camisetas').DataTable();
+      tabla.clear();
+console.log(camisetas)
+      camisetas.forEach(c => {
+        let creador = 'Desconocido';
+        if (c.creador && typeof c.creador === 'object') {
+          creador = c.creador.nombre || c.creador.correo || c.creador._id || 'Usuario';
+        } else if (typeof c.creador === 'string') {
+          creador = c.creador;
+        }
+
+        tabla.row.add([
+          generarMiniatura(c),
+          new Date(c.fechaCreacion).toLocaleString(),
+          creador,
+          `<button onclick='editarCamiseta("${c._id}")'>Modificar</button>
+           <button onclick='eliminarCamiseta("${c._id}")'>Eliminar</button>`
+        ]);
+      });
+
+      tabla.draw();
+    }
+
+    $(document).ready(() => {
+      $('#tabla-camisetas').DataTable({ responsive: true });
+      cargarTabla();
+    });
+  </script>
+</body>
+</html>
